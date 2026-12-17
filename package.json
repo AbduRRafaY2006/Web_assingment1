@@ -1,0 +1,17 @@
+{
+  "name": "clinic-queue",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Clinic Queue Demonstrator, Assignment 3: React + Express + MongoDB",
+  "scripts": {
+    "setup": "npm install && npm --prefix server install && npm --prefix client install",
+    "seed": "npm --prefix server run seed",
+    "dev": "concurrently -n api,web -c yellow,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test && npm --prefix client test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
