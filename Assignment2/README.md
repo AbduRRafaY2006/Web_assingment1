@@ -4,7 +4,7 @@ Assignment 2: the Assignment 1 app extended with PHP, a SQLite database, a JSON 
 
 **Assigned idea:** Clinic Queue Demonstrator. Token issuance, queue status, staff priority controls and wait-time estimates, with a clear demo-only notice.
 
-**Extra rule / data variant from instructor:** _(write it here, and say how the app handles it)_
+**Idea number:** 28
 
 > Demo only. This is a classroom prototype, not a real clinic system. All records are made up and only use initials.
 
