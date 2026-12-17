@@ -1,0 +1,289 @@
+/* ---------- Brand ---------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r);
+  background: var(--signal);
+  color: var(--ink);
+  font-weight: 850;
+  font-stretch: 70%;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.brand-name {
+  display: grid;
+  font-weight: 750;
+  font-stretch: 80%;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.brand-name .label {
+  margin-top: 3px;
+  font-size: 10px;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  max-width: var(--page);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 var(--gap);
+}
+
+.nav {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-weight: 600;
+  font-stretch: 88%;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.nav a.active {
+  color: var(--ink);
+}
+
+.nav a.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 4px;
+  background: var(--signal);
+  border-top: 1.5px solid var(--ink);
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sheet);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.session-meta {
+  display: grid;
+  line-height: 1.15;
+}
+
+.session-meta strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.session-meta .label {
+  font-size: 10px;
+}
+
+.demo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 6px var(--gap);
+  background: var(--ink);
+  color: #d8d5cc;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.demo-strip strong {
+  color: var(--signal);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Page ---------- */
+
+.page {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 28px var(--gap) 64px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 28px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.page-head h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  font-stretch: 68%;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+.page-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.page-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.splash {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 100vh;
+}
+
+.splash .brand-mark {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* ---------- Page grids ---------- */
+
+.visit-grid,
+.desk-grid {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+}
+
+.visit-grid {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.visit-main,
+.visit-aside,
+.desk-aside {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.desk-grid {
+  grid-template-columns: 360px minmax(0, 1fr);
+}
+
+.desk-aside {
+  position: sticky;
+  top: 20px;
+}
+
+@media (max-width: 1080px) {
+  .visit-grid,
+  .desk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desk-aside {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+
+  .visit-aside {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding-top: 10px;
+  }
+
+  .session {
+    margin-left: auto;
+  }
+
+  .session-meta {
+    display: none;
+  }
+
+  .nav {
+    order: 3;
+    width: calc(100% + 2 * var(--gap));
+    margin: 8px calc(-1 * var(--gap)) 0;
+    padding: 0 calc(var(--gap) - 12px);
+    min-height: 44px;
+    border-top: 1px solid var(--rule);
+    overflow-x: auto;
+  }
+
+  .page {
+    padding-top: 20px;
+  }
+}
+
+/* On narrow screens the counter and the queue come first; forms and settings follow. */
+@media (max-width: 1080px) {
+  .desk-aside {
+    display: contents;
+  }
+
+  .desk-main {
+    order: 1;
+  }
+
+  .desk-aside > :not(.counter-card) {
+    order: 2;
+  }
+}
