@@ -1,0 +1,50 @@
+import { Ticket } from '../models/Ticket.js';
+import { Settings } from '../models/Settings.js';
+
+export const SERVICE_ORDER = { priority: -1, issuedAt: 1 };
+
+// Each open counter serves one patient at a time, so the line moves openCounters at once.
+export function estimateMinutes(position, settings) {
+  return Math.ceil(position / settings.openCounters) * settings.avgMinutes;
+}
+
+export async function queueContext() {
+  const [settings, waiting] = await Promise.all([
+    Settings.current(),
+    Ticket.find({ status: 'waiting' }, { _id: 1 }).sort(SERVICE_ORDER).lean(),
+  ]);
+  const positions = new Map(waiting.map((t, i) => [String(t._id), i + 1]));
+  return { settings, positions };
+}
+
+export function presentSettings(settings) {
+  return { avgMinutes: settings.avgMinutes, openCounters: settings.openCounters };
+}
+
+// Patients see other people's tokens without initials. History is only shown to staff and the owner.
+export function presentTicket(ticket, viewer, ctx, { withHistory = false } = {}) {
+  const isStaff = viewer?.role === 'staff';
+  const mine = Boolean(viewer && ticket.owner && ticket.owner.equals(viewer._id));
+  const position = ctx.positions.get(String(ticket._id)) ?? null;
+
+  const out = {
+    number: ticket.number,
+    label: ticket.label,
+    initials: isStaff || mine ? ticket.initials : null,
+    visit: ticket.visit,
+    status: ticket.status,
+    priority: ticket.priority,
+    counter: ticket.counter,
+    issuedAt: ticket.issuedAt,
+    calledAt: ticket.calledAt,
+    closedAt: ticket.closedAt,
+    walkIn: !ticket.owner,
+    mine,
+    position,
+    estimatedWait: position ? estimateMinutes(position, ctx.settings) : null,
+  };
+  if (withHistory && (isStaff || mine)) {
+    out.history = ticket.history.map(({ status, at, counter }) => ({ status, at, counter }));
+  }
+  return out;
+}
