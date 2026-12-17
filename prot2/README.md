@@ -78,9 +78,15 @@ These cases were also tested by hand against the running API with curl:
 | `script.js` | Fetch calls, rendering, states, polling |
 | `style.css` | Same styles as Assignment 1 plus small additions |
 
-## Screenshots
 
-_(add screenshots of the patient and staff views here)_
+
+
+## Screenshots
+Patient Window:
+![Patient view](Patient.png)
+Staff Window:
+![Staff view](Stuff.png)
+
 
 ## AI assistance disclosure
 
