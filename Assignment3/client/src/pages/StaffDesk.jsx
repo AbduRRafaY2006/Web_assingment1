@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { clock } from '../lib/format.js';
+import { Stars } from '../components/FeedbackForm.jsx';
 import { useLive } from '../context/LiveContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api, query } from '../lib/api.js';
@@ -15,16 +17,156 @@ import { PriorityTag } from '../components/StatusTag.jsx';
 import { StatusFilter } from '../components/StatusFilter.jsx';
 import { EmptyState, ErrorState, FormError, Skeleton, SkeletonRows } from '../components/States.jsx';
 
+function NoteForm({ number, onSaved }) {
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/tickets/${number}/notes`, { method: 'POST', body: { text } });
+      toast.success('Note saved.');
+      setText('');
+      onSaved();
+    } catch (err) {
+      setError(err.fields?.text ?? err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="note-form" onSubmit={submit} noValidate>
+      <label className="visually-hidden" htmlFor={`note-${number}`}>
+        Add a staff note
+      </label>
+      <input
+        id={`note-${number}`}
+        className="input input-compact"
+        maxLength={300}
+        placeholder="Add a private staff note…"
+        value={text}
+        aria-invalid={error ? 'true' : undefined}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button type="submit" className="btn btn-sm" disabled={busy || !text.trim()}>
+        {busy ? 'Saving…' : 'Add note'}
+      </button>
+      {error && <p className="field-error">{error}</p>}
+    </form>
+  );
+}
+
 function TicketHistory({ number }) {
   const { version } = useLive();
-  const { data, error, loading } = useResource(() => api(`/tickets/${number}`), [number, version]);
+  const { data, error, loading, reload } = useResource(() => api(`/tickets/${number}`), [number, version]);
   if (loading) return <Skeleton height={40} />;
   if (error) return <p className="field-error">{error.message}</p>;
+  const { history, notes = [], feedback } = data.ticket;
   return (
     <div className="history">
       <span className="label">History</span>
-      <Timeline history={data.ticket.history} />
+      <Timeline history={history} />
+      {feedback && (
+        <p className="detail-line">
+          <span className="label">Patient feedback</span>
+          <Stars rating={feedback.rating} />
+          {feedback.comment && <span>“{feedback.comment}”</span>}
+        </p>
+      )}
+      <span className="label">Staff notes</span>
+      {notes.length === 0 ? (
+        <p className="muted">No notes yet.</p>
+      ) : (
+        <ul className="notes-list">
+          {notes.map((n, i) => (
+            <li key={i}>
+              <span className="mono">{clock(n.at)}</span>
+              <strong>{n.author}</strong>
+              <span>{n.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <NoteForm number={number} onSaved={reload} />
     </div>
+  );
+}
+
+function ClinicStatus({ settings, onSaved }) {
+  const toast = useToast();
+  const [notice, setNotice] = useState(settings.announcement);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async (patch, message) => {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/settings', { method: 'PATCH', body: patch });
+      toast.success(message);
+      onSaved();
+    } catch (err) {
+      setError(err.fields?.announcement ?? err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Clinic status</h2>
+        <span className="label">{settings.intakeOpen ? 'Taking new numbers' : 'Intake paused'}</span>
+      </div>
+      <div className="panel-body stack">
+        <button
+          type="button"
+          className={`btn btn-block ${settings.intakeOpen ? 'btn-danger' : 'btn-solid'}`}
+          disabled={busy}
+          onClick={() =>
+            save(
+              { intakeOpen: !settings.intakeOpen },
+              settings.intakeOpen ? 'Patients can no longer take new numbers.' : 'Patients can take numbers again.',
+            )
+          }
+        >
+          {settings.intakeOpen ? 'Pause new patient numbers' : 'Resume new patient numbers'}
+        </button>
+        <Field label="Notice for the board and patients" error={error} hint={`${notice.length}/200`}>
+          {(props) => (
+            <textarea {...props} className="input textarea" rows={2} maxLength={200} value={notice} onChange={(e) => setNotice(e.target.value)} />
+          )}
+        </Field>
+        <div className="row-actions">
+          <button
+            type="button"
+            className="btn btn-sm btn-solid"
+            disabled={busy || notice.trim() === settings.announcement}
+            onClick={() => save({ announcement: notice.trim() }, notice.trim() ? 'Notice posted.' : 'Notice removed.')}
+          >
+            Post notice
+          </button>
+          {settings.announcement && (
+            <button
+              type="button"
+              className="btn btn-sm btn-quiet"
+              disabled={busy}
+              onClick={() => {
+                setNotice('');
+                save({ announcement: '' }, 'Notice removed.');
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -297,6 +439,7 @@ export function StaffDesk() {
 
           <WalkIn onDone={refresh} />
           {settings && <QueueSettings settings={settings} onSaved={refresh} />}
+          {settings && <ClinicStatus settings={settings} onSaved={refresh} />}
         </aside>
 
         <section className="panel desk-main" aria-labelledby="desk-queue-title">

@@ -24,6 +24,26 @@ const historySchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Private notes staff leave on a token. Never shown to patients.
+const noteSchema = new mongoose.Schema(
+  {
+    text: { type: String, required: true, trim: true, maxlength: 300 },
+    author: { type: String, required: true },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
+// One rating per finished visit, written by the patient who owned the token.
+const feedbackSchema = new mongoose.Schema(
+  {
+    rating: { type: Number, required: true, min: 1, max: 5 },
+    comment: { type: String, trim: true, default: '', maxlength: 300 },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
 const ticketSchema = new mongoose.Schema(
   {
     number: { type: Number, required: true, unique: true, min: 101 },
@@ -47,6 +67,8 @@ const ticketSchema = new mongoose.Schema(
     calledAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
     history: { type: [historySchema], default: [] },
+    notes: { type: [noteSchema], default: [] },
+    feedback: { type: feedbackSchema, default: null },
   },
   { timestamps: true, optimisticConcurrency: true },
 );

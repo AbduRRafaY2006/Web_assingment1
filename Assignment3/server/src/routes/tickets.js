@@ -85,6 +85,9 @@ router.post('/', async (req, res) => {
   const isStaff = req.user.role === 'staff';
   const body = req.body ?? {};
 
+  if (!isStaff && !(await Settings.current()).intakeOpen) {
+    throw new HttpError(409, 'The clinic is not taking new numbers right now. Please ask at the front desk.');
+  }
   if (!isStaff && (await Ticket.exists({ owner: req.user._id, status: { $in: ACTIVE } }))) {
     throw new HttpError(409, 'You already have an active token. Cancel it before taking another.');
   }
@@ -168,6 +171,38 @@ router.patch('/:number', async (req, res) => {
   await ticket.save();
   queueChanged(body.status ?? 'priority', ticket.label);
   res.json({ ticket: presentTicket(ticket, req.user, await queueContext(), { withHistory: true }) });
+});
+
+// Patients rate their own finished visit, once.
+router.post('/:number/feedback', async (req, res) => {
+  const ticket = await findByNumber(req.params.number);
+  if (!ticket.owner?.equals(req.user._id)) throw new HttpError(403, 'You can only rate your own visits.');
+  if (ticket.status !== 'done') throw new HttpError(409, 'You can rate a visit once it is done.');
+  if (ticket.feedback?.rating) throw new HttpError(409, 'You already rated this visit.');
+
+  const { rating, comment = '' } = req.body ?? {};
+  const fields = {};
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) fields.rating = 'Choose 1 to 5 stars.';
+  if (typeof comment !== 'string' || comment.trim().length > 300) fields.comment = 'Keep comments under 300 characters.';
+  if (Object.keys(fields).length) throw new HttpError(422, Object.values(fields)[0], fields);
+
+  ticket.feedback = { rating, comment: comment.trim(), at: new Date() };
+  await ticket.save();
+  queueChanged('feedback', ticket.label);
+  res.status(201).json({ ticket: presentTicket(ticket, req.user, await queueContext(), { withHistory: true }) });
+});
+
+// Staff-only private notes on a token (e.g. "needs wheelchair", "interpreter requested").
+router.post('/:number/notes', requireRole('staff'), async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 300) {
+    throw new HttpError(422, 'Write a note of 1 to 300 characters.', { text: 'Write a note of 1 to 300 characters.' });
+  }
+  const ticket = await findByNumber(req.params.number);
+  ticket.notes.push({ text, author: req.user.username, at: new Date() });
+  await ticket.save();
+  queueChanged('note', ticket.label);
+  res.status(201).json({ ticket: presentTicket(ticket, req.user, await queueContext(), { withHistory: true }) });
 });
 
 router.delete('/:number', requireRole('staff'), async (req, res) => {

@@ -74,6 +74,9 @@ async function seed() {
     const history = [{ status: 'waiting', at: issuedAt, by: staff }];
     const doc = { number: ++number, initials, visit, status, issuedAt, history };
     if (status === 'done') {
+      const rating = [5, 4, 5, 3, 4, 5, 2, 4, 5, 4, 3, 5][i];
+      const comments = { 0: 'Quick and friendly.', 3: 'Waited a bit longer than the estimate.', 6: 'Board was hard to read from the back.' };
+      doc.feedback = { rating, comment: comments[i] ?? '', at: new Date(issuedAt.getTime() + minutes(wait + service + 2)) };
       doc.counter = (i % 2) + 1;
       doc.calledAt = new Date(issuedAt.getTime() + minutes(wait));
       doc.closedAt = new Date(doc.calledAt.getTime() + minutes(service));
@@ -114,9 +117,18 @@ async function seed() {
     docs.push(doc);
   }
 
+  const mr = docs.find((d) => d.initials === 'MR');
+  if (mr) mr.notes = [{ text: 'Brought previous lab results.', author: 'staff1', at: new Date(now - minutes(35)) }];
+
   await Ticket.insertMany(docs);
   await Sequence.create({ _id: 'ticket', value: number - TOKEN_BASE });
-  await Settings.create({ _id: 'queue', avgMinutes: 8, openCounters: 2 });
+  await Settings.create({
+    _id: 'queue',
+    avgMinutes: 8,
+    openCounters: 2,
+    intakeOpen: true,
+    announcement: 'Flu vaccinations available today without an appointment.',
+  });
 
   console.log(`Seeded ${users.length} users and ${docs.length} tokens (A-${TOKEN_BASE + 1} to A-${number}).`);
   console.log(`Staff: staff1 / ${STAFF_PASSWORD}   Patients: patient1..patient4 / ${PATIENT_PASSWORD}`);

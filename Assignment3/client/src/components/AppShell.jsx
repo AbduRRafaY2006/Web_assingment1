@@ -7,7 +7,10 @@ const LINKS = {
     ['/desk', 'Front desk'],
     ['/insights', 'Today'],
   ],
-  patient: [['/visit', 'My visit']],
+  patient: [
+    ['/visit', 'My visit'],
+    ['/history', 'My visits'],
+  ],
 };
 
 export function Brand({ to = '/' }) {
@@ -21,15 +24,6 @@ export function Brand({ to = '/' }) {
         <span className="label">Demonstrator</span>
       </span>
     </Link>
-  );
-}
-
-export function DemoStrip() {
-  return (
-    <p className="demo-strip">
-      <strong>Demo only</strong>
-      <span>Classroom prototype, not a real clinic system. Records use initials only.</span>
-    </p>
   );
 }
 
@@ -71,7 +65,6 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <DemoStrip />
       <main className="page" id="main">
         <Outlet />
       </main>

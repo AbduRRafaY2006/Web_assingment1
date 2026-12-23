@@ -178,3 +178,35 @@ Server-sent events. Sends `event: queue` with `{ "kind": "called", "label": "A-1
 
 ### `GET /health`
 **200** `{ "ok": true }`
+
+## Semester project additions
+
+### `POST /tickets/:number/feedback` (patient, owner only)
+Body `{ "rating": 1-5, "comment": "optional, ≤300 chars" }`. Only for your own token once it is `done`, and only once.
+**201** `{ ticket }` with `feedback` · **403** not your token (staff included) · **409** not done yet / already rated · **422** bad rating or comment
+
+### `POST /tickets/:number/notes` (staff)
+Body `{ "text": "1-300 chars" }`. Adds a private note (`{ text, author, at }`). Notes are returned on `GET /tickets/:number` for staff only and are never shown to patients.
+**201** `{ ticket }` with `notes` · **403** patient · **422** empty or too long
+
+### `PATCH /settings` (staff): new fields
+- `intakeOpen` (boolean). When `false`, patients get **409** on `POST /tickets`. Staff walk-ins still work.
+- `announcement` (string, ≤200 chars, `""` clears it). Shown on `/board` and the patient page.
+
+Both are included in every `settings` object (`/settings`, `/tickets`, `/board`).
+
+### `GET /stats/today`: new fields
+```json
+{
+  "feedback": {
+    "count": 11, "avgRating": 4.1,
+    "stars": [{ "rating": 5, "n": 5 }, { "rating": 4, "n": 4 }],
+    "recent": [{ "label": "A-104", "rating": 3, "comment": "...", "at": "..." }]
+  },
+  "counters": [{ "counter": 1, "served": 6, "avgService": 7.2, "avgWait": 10.1 }]
+}
+```
+
+### `GET /stats/export.csv` (staff)
+Downloads today's tokens as CSV (token, initials, visit, status, priority, walk-in, counter, times, wait/visit minutes, rating, comment, staff notes). Cells starting with `= + - @` are prefixed with `'` so spreadsheets never run them as formulas.
+**200** `text/csv` · **401** · **403** patient

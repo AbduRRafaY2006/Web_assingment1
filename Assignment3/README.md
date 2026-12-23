@@ -6,8 +6,6 @@ A full-stack MERN rebuild of the clinic queue from Assignments 1 and 2: React on
 
 **Idea number:** 28
 
-> **Demo only.** This is a classroom prototype, not a real clinic system. Every record uses initials only, never names.
-
 ![Patient view of a token that has been called](docs/screenshots/patient-called.png)
 
 ## What the app does
@@ -39,6 +37,19 @@ Staff call patients *to a specific counter*. The waiting-room board shows `A-117
 
 **Summary view: "Today at the clinic"** (staff). It shows tokens issued, visits done, the *measured* average wait and visit length, the cancel rate, arrivals per hour and a breakdown by visit type. It also compares the measured visit length with the configured minutes per patient and offers a one-click fix, so the estimates patients see stay honest.
 
+### New for the semester project
+
+Six features on top of Assignment 3, using the same look and components:
+
+1. **Patient feedback and ratings.** After a visit is marked done, the patient can rate it 1–5 stars with an optional comment (once per visit, own visits only). Staff see the average rating, a star breakdown and the latest comments on **Today**.
+2. **My visits (patient history).** A new patient page (`/history`) lists every token the patient has taken, with date, wait, status, the full timeline and a "Rate visit" button for unrated visits. Tiles show visits done and their average wait.
+3. **Clinic notices.** Staff post a short announcement (for example "Doctor delayed 15 min"). It appears on the waiting-room board and the patient page straight away, through the live event stream.
+4. **Pause / resume intake.** Staff can stop patients from taking new numbers (end of day, emergencies). The board and the patient page say so, the button is disabled, and the server refuses new patient tokens with 409. Walk-ins from the front desk still work.
+5. **Private staff notes.** Staff can add notes to any token from its expanded row on the front desk (for example "needs wheelchair"). Each note records who wrote it and when. Patients never receive them from the API.
+6. **CSV export and per-counter report.** **Today** has a "Download CSV" button for today's tokens (spreadsheet-injection safe) and a table comparing counters: visits done, average visit length and average wait.
+
+The new endpoints are documented at the end of [docs/API.md](docs/API.md) and covered by 6 extra server tests.
+
 ## Screenshots
 
 | | |
@@ -47,6 +58,9 @@ Staff call patients *to a specific counter*. The waiting-room board shows `A-117
 | ![Waiting](docs/screenshots/patient-waiting.png) Patient waiting, place in line and estimate | ![Front desk](docs/screenshots/desk.png) Staff front desk |
 | ![Insights](docs/screenshots/insights.png) Today's summary | ![Board](docs/screenshots/board.png) Waiting-room display board |
 | ![Board, new call](docs/screenshots/board-new-call.png) Board flashing a new call | ![Mobile](docs/screenshots/m-patient.png) Mobile layout |
+| ![Feedback](docs/screenshots/patient-feedback.png) Rating a finished visit | ![My visits](docs/screenshots/patient-history.png) Patient visit history |
+| ![Staff notes](docs/screenshots/desk-notes.png) Staff notes, clinic notice and intake switch | ![Paused](docs/screenshots/board-paused.png) Board with notice and paused intake |
+| ![Paused patient](docs/screenshots/patient-paused.png) Patient view while intake is paused | ![Mobile desk](docs/screenshots/m-desk.png) Mobile front desk |
 
 ## Setup and running
 
@@ -107,7 +121,7 @@ These are throwaway demo credentials, printed by the seed script. They can be ch
 npm test
 ```
 
-**Server** (`server/test/api.test.js`): 27 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
+**Server** (`server/test/api.test.js`): 33 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
 
 | Group | Cases |
 | --- | --- |
@@ -116,6 +130,7 @@ npm test
 | Staff workflow | call next takes priority first and assigns the counter; one patient per counter (409); empty queue 409; walk-ins validated; settings change the estimates; out-of-range settings 422; illegal status change 409; only closed tokens can be deleted; today's summary |
 | Unauthorized | signed-out users get 401 on read, create and call next; patients get 403 on call, priority, delete and call next; patients get 403 cancelling someone else's token (and the record is unchanged); patients get 403 on settings and stats; non-JSON writes get 415 |
 | Privacy | the public board never contains initials |
+| Semester features | feedback once per done visit, owner only, validated; staff notes hidden from patients; paused intake blocks patients but not walk-ins; announcements on the board; ratings and counters in the summary; CSV export staff-only and formula-safe |
 
 **Client** (`client/src/__tests__`): 11 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures.
 

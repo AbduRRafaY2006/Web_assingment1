@@ -936,3 +936,82 @@ button.qt-token:hover {
   min-width: 0;
   max-width: 100%;
 }
+
+/* ---------- Semester project additions ---------- */
+.textarea {
+  min-height: 0;
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stars {
+  color: var(--ink);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-off {
+  color: var(--rule-2);
+}
+
+.notice-note {
+  margin-bottom: var(--gap);
+  border-left: 4px solid var(--signal);
+  background: var(--signal-soft);
+  font-weight: 500;
+}
+
+.notes-list {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+}
+
+.detail-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin: 10px 0;
+}
+
+.note-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.note-form .input {
+  flex: 1 1 220px;
+}
+
+.note-form .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.rating-pick {
+  justify-self: start;
+  width: max-content;
+}

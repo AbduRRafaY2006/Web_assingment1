@@ -11,6 +11,7 @@ import { NowServing } from '../components/NowServing.jsx';
 import { QueueTable } from '../components/QueueTable.jsx';
 import { Field } from '../components/Field.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { FeedbackForm } from '../components/FeedbackForm.jsx';
 import { StatusFilter } from '../components/StatusFilter.jsx';
 import { EmptyState, ErrorState, FormError, Skeleton, SkeletonRows } from '../components/States.jsx';
 
@@ -20,6 +21,8 @@ function TakeNumber({ board, onIssued }) {
   const [visit, setVisit] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const paused = board?.settings.intakeOpen === false;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -48,7 +51,7 @@ function TakeNumber({ board, onIssued }) {
         <span className="label">Issued to {user.initials}</span>
       </div>
       <div className="panel-body stack">
-        <FormError message={error} />
+        <FormError message={error || (paused ? 'The clinic has paused new numbers for now. Please ask at the front desk.' : '')} />
         <fieldset className="visit-options">
           <legend className="visually-hidden">Visit type</legend>
           {VISITS.map((v, i) => (
@@ -73,8 +76,8 @@ function TakeNumber({ board, onIssued }) {
               <Skeleton width={180} height={34} />
             )}
           </p>
-          <button type="submit" className="btn btn-solid btn-lg" disabled={busy}>
-            {busy ? 'Issuing…' : 'Take a number'}
+          <button type="submit" className="btn btn-solid btn-lg" disabled={busy || paused}>
+            {busy ? 'Issuing…' : paused ? 'Intake paused' : 'Take a number'}
             <Icon name="arrow" />
           </button>
         </div>
@@ -147,6 +150,7 @@ export function PatientHome() {
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
   const [cancelling, setCancelling] = useState(false);
+  const [skipRating, setSkipRating] = useState(null);
 
   const mine = useResource(() => api('/tickets?mine=true'), [version]);
   const board = useResource(() => api('/board'), [version]);
@@ -186,6 +190,13 @@ export function PatientHome() {
     <>
       <PageHead eyebrow={new Date(now).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} title={active ? 'Your token' : 'Take a number'} />
 
+      {board.data?.settings.announcement && (
+        <p className="closed-note notice-note" role="status">
+          <span className="label">Clinic notice</span>
+          {board.data.settings.announcement}
+        </p>
+      )}
+
       <div className="visit-grid">
         <div className="visit-main">
           {mine.error && !mine.data ? (
@@ -201,6 +212,9 @@ export function PatientHome() {
                   <span className="label">Last visit</span>
                   {lastClosed.label} was {STATUS_LABEL[lastClosed.status].toLowerCase()} at {clock(lastClosed.closedAt ?? lastClosed.issuedAt)}.
                 </p>
+              )}
+              {lastClosed?.status === 'done' && !lastClosed.feedback && skipRating !== lastClosed.number && (
+                <FeedbackForm ticket={lastClosed} onSaved={mine.reload} onClose={() => setSkipRating(lastClosed.number)} />
               )}
               <TakeNumber board={board.data} onIssued={mine.reload} />
             </>

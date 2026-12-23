@@ -7,6 +7,7 @@ import { SignIn, Register } from './pages/Auth.jsx';
 import { PatientHome } from './pages/PatientHome.jsx';
 import { StaffDesk } from './pages/StaffDesk.jsx';
 import { Insights } from './pages/Insights.jsx';
+import { MyVisits } from './pages/MyVisits.jsx';
 import { Board } from './pages/Board.jsx';
 import { NotFound } from './pages/NotFound.jsx';
 
@@ -57,6 +58,7 @@ export function App() {
               <Route element={<RequireUser />}>
                 <Route element={<RequireRole role="patient" />}>
                   <Route path="/visit" element={<PatientHome />} />
+                  <Route path="/history" element={<MyVisits />} />
                 </Route>
                 <Route element={<RequireRole role="staff" />}>
                   <Route path="/desk" element={<StaffDesk />} />

@@ -130,6 +130,17 @@ export function Board() {
         </section>
 
         <aside className="board-next" aria-labelledby="board-next-title">
+          {data?.settings.announcement && (
+            <p className="board-notice" role="status">
+              <span className="label">Notice</span>
+              {data.settings.announcement}
+            </p>
+          )}
+          {data && !data.settings.intakeOpen && (
+            <p className="board-notice is-paused" role="status">
+              New numbers are paused. Please ask at the front desk.
+            </p>
+          )}
           <h2 id="board-next-title" className="board-heading">
             <span>Next in line</span>
           </h2>
@@ -160,7 +171,7 @@ export function Board() {
 
       <footer className="board-foot">
         <p>
-          <strong>Demo only.</strong> Classroom prototype, not a real clinic. Numbers only, no names are shown.
+          Numbers only, no names are shown.
         </p>
         <div className="board-controls">
           <span className="live" data-on={connected}>

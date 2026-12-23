@@ -6,6 +6,8 @@ import { clock, duration, minutesSince, plural } from '../lib/format.js';
 import { useNow, useResource } from '../lib/useResource.js';
 import { PageHead } from '../components/PageHead.jsx';
 import { ErrorState, Skeleton } from '../components/States.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { Stars } from '../components/FeedbackForm.jsx';
 
 const hh = (h) => String(h).padStart(2, '0');
 
@@ -145,7 +147,11 @@ export function Insights() {
     <PageHead
       eyebrow={`Summary · ${new Date(now).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}`}
       title="Today at the clinic"
-    />
+    >
+      <a className="btn" href="/api/stats/export.csv" download>
+        <Icon name="arrow" size={16} /> Download CSV
+      </a>
+    </PageHead>
   );
 
   if (error && !stats) {
@@ -173,7 +179,9 @@ export function Insights() {
     { label: 'Average wait', value: stats.avgWait ?? '—', unit: 'min', note: 'from token to call' },
     { label: 'Average visit', value: stats.avgService ?? '—', unit: 'min', note: 'at the counter' },
     { label: 'Cancelled', value: stats.cancelRate, unit: '%', note: plural(stats.status.cancelled, 'token') },
+    { label: 'Patient rating', value: stats.feedback.avgRating ?? '—', unit: stats.feedback.avgRating ? '/5' : '', note: plural(stats.feedback.count, 'rating') },
   ];
+  const maxStars = Math.max(1, ...stats.feedback.stars.map((s) => s.n));
 
   return (
     <>
@@ -239,6 +247,80 @@ export function Insights() {
           </table>
         </div>
       </section>
+
+      <div className="insights-grid">
+        <section className="panel" aria-labelledby="feedback-title">
+          <div className="panel-head">
+            <h2 id="feedback-title">Patient feedback</h2>
+            <span className="label">{plural(stats.feedback.count, 'rating')} today</span>
+          </div>
+          <div className="panel-body stack">
+            <table className="data-table">
+              <tbody>
+                {stats.feedback.stars.map((s) => (
+                  <tr key={s.rating}>
+                    <th scope="row">
+                      <Stars rating={s.rating} />
+                    </th>
+                    <td>
+                      <span className="inline-bar">
+                        <span style={{ width: `${(s.n / maxStars) * 100}%` }} />
+                        <em className="mono">{s.n}</em>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <span className="label">Latest comments</span>
+            {stats.feedback.recent.length === 0 ? (
+              <p className="muted">No comments yet today.</p>
+            ) : (
+              <ul className="notes-list">
+                {stats.feedback.recent.map((c) => (
+                  <li key={c.label + c.at}>
+                    <span className="mono">{c.label}</span>
+                    <Stars rating={c.rating} />
+                    <span>“{c.comment}”</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="panel" aria-labelledby="counters-title">
+          <div className="panel-head">
+            <h2 id="counters-title">By counter</h2>
+          </div>
+          <div className="panel-body">
+            {stats.counters.length === 0 ? (
+              <p className="muted">No finished visits yet today.</p>
+            ) : (
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Counter</th>
+                    <th scope="col">Visits done</th>
+                    <th scope="col">Average visit</th>
+                    <th scope="col">Average wait</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.counters.map((c) => (
+                    <tr key={c.counter}>
+                      <th scope="row">Counter {c.counter}</th>
+                      <td className="mono">{c.served}</td>
+                      <td className="mono">{c.avgService == null ? '—' : `${c.avgService} min`}</td>
+                      <td className="mono">{c.avgWait == null ? '—' : `${c.avgWait} min`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+      </div>
     </>
   );
 }

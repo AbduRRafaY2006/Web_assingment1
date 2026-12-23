@@ -4,7 +4,7 @@ import { homeFor, useAuth } from '../context/AuthContext.jsx';
 import { useLive } from '../context/LiveContext.jsx';
 import { api } from '../lib/api.js';
 import { useResource } from '../lib/useResource.js';
-import { Brand, DemoStrip } from '../components/AppShell.jsx';
+import { Brand } from '../components/AppShell.jsx';
 import { Field } from '../components/Field.jsx';
 import { FormError } from '../components/States.jsx';
 
@@ -50,7 +50,6 @@ function AuthLayout({ title, intro, children }) {
     <div className="auth">
       <Poster />
       <div className="auth-side">
-        <DemoStrip />
         <div className="auth-form-wrap">
           <h1>{title}</h1>
           <p className="auth-intro">{intro}</p>

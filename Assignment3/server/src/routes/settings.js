@@ -13,14 +13,15 @@ router.get('/', requireAuth, async (req, res) => {
 
 router.patch('/', requireRole('staff'), async (req, res) => {
   const body = req.body ?? {};
-  const allowed = ['avgMinutes', 'openCounters'];
+  const types = { avgMinutes: 'number', openCounters: 'number', intakeOpen: 'boolean', announcement: 'string' };
   const keys = Object.keys(body);
-  if (keys.length === 0 || keys.some((k) => !allowed.includes(k))) {
-    throw new HttpError(400, 'Send avgMinutes and/or openCounters.');
+  if (keys.length === 0 || keys.some((k) => !(k in types))) {
+    throw new HttpError(400, 'Send avgMinutes, openCounters, intakeOpen and/or announcement.');
   }
+  const messages = { number: 'Enter a whole number.', boolean: 'Use true or false.', string: 'Enter some text.' };
   for (const key of keys) {
-    if (typeof body[key] !== 'number') {
-      throw new HttpError(422, 'Enter a whole number.', { [key]: 'Enter a whole number.' });
+    if (typeof body[key] !== types[key]) {
+      throw new HttpError(422, messages[types[key]], { [key]: messages[types[key]] });
     }
   }
 

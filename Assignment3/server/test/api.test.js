@@ -265,3 +265,72 @@ describe('public board', () => {
     assert.doesNotMatch(JSON.stringify(res.body), /"AL"|"BO"|initials/);
   });
 });
+
+describe('semester project features', () => {
+  async function finishedVisit() {
+    await alice.post('/api/tickets').send({ visit: 'General' }).expect(201);
+    await staff.post('/api/queue/next').send({ counter: 1 }).expect(200);
+    await staff.patch('/api/tickets/101').send({ status: 'done' }).expect(200);
+  }
+
+  test('a patient rates their own finished visit once', async () => {
+    await finishedVisit();
+    const res = await alice.post('/api/tickets/101/feedback').send({ rating: 4, comment: 'Quick visit' }).expect(201);
+    assert.deepEqual([res.body.ticket.feedback.rating, res.body.ticket.feedback.comment], [4, 'Quick visit']);
+    await alice.post('/api/tickets/101/feedback').send({ rating: 5 }).expect(409);
+  });
+
+  test('feedback is validated and limited to the owner of a done visit', async () => {
+    await alice.post('/api/tickets').send({ visit: 'General' }).expect(201);
+    await alice.post('/api/tickets/101/feedback').send({ rating: 5 }).expect(409);
+    await staff.post('/api/queue/next').send({ counter: 1 }).expect(200);
+    await staff.patch('/api/tickets/101').send({ status: 'done' }).expect(200);
+    const bad = await alice.post('/api/tickets/101/feedback').send({ rating: 9 }).expect(422);
+    assert.ok(bad.body.fields.rating);
+    await bob.post('/api/tickets/101/feedback').send({ rating: 5 }).expect(403);
+    await staff.post('/api/tickets/101/feedback').send({ rating: 5 }).expect(403);
+  });
+
+  test('staff notes are private to staff', async () => {
+    await alice.post('/api/tickets').send({ visit: 'General' }).expect(201);
+    await staff.post('/api/tickets/101/notes').send({ text: '' }).expect(422);
+    await alice.post('/api/tickets/101/notes').send({ text: 'hi' }).expect(403);
+    const res = await staff.post('/api/tickets/101/notes').send({ text: 'Needs wheelchair' }).expect(201);
+    assert.equal(res.body.ticket.notes[0].text, 'Needs wheelchair');
+    assert.equal(res.body.ticket.notes[0].author, 'staff1');
+    const own = await alice.get('/api/tickets/101').expect(200);
+    assert.equal(own.body.ticket.notes, undefined);
+  });
+
+  test('pausing intake blocks patient tokens but not walk-ins', async () => {
+    await staff.patch('/api/settings').send({ intakeOpen: false }).expect(200);
+    await alice.post('/api/tickets').send({ visit: 'General' }).expect(409);
+    await staff.post('/api/tickets').send({ initials: 'WK', visit: 'General' }).expect(201);
+    await staff.patch('/api/settings').send({ intakeOpen: 'no' }).expect(422);
+    await staff.patch('/api/settings').send({ intakeOpen: true }).expect(200);
+    await alice.post('/api/tickets').send({ visit: 'General' }).expect(201);
+  });
+
+  test('announcements show on the public board and are validated', async () => {
+    await alice.patch('/api/settings').send({ announcement: 'hi' }).expect(403);
+    await staff.patch('/api/settings').send({ announcement: 'x'.repeat(201) }).expect(422);
+    await staff.patch('/api/settings').send({ announcement: 'Doctor delayed 15 min' }).expect(200);
+    const board = await request(app).get('/api/board').expect(200);
+    assert.equal(board.body.settings.announcement, 'Doctor delayed 15 min');
+  });
+
+  test('summary includes ratings and counters, and CSV export is staff-only and injection-safe', async () => {
+    await finishedVisit();
+    await alice.post('/api/tickets/101/feedback').send({ rating: 5, comment: '=HYPERLINK("x")' }).expect(201);
+    const stats = await staff.get('/api/stats/today').expect(200);
+    assert.equal(stats.body.feedback.avgRating, 5);
+    assert.equal(stats.body.counters[0].counter, 1);
+    assert.equal(stats.body.counters[0].served, 1);
+
+    await alice.get('/api/stats/export.csv').expect(403);
+    const csv = await staff.get('/api/stats/export.csv').expect(200);
+    assert.match(csv.headers['content-type'], /text\/csv/);
+    assert.match(csv.text, /A-101,AL,General,done/);
+    assert.match(csv.text, /"'=HYPERLINK\(""x""\)"/);
+  });
+});

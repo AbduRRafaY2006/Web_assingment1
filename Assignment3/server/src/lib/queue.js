@@ -18,7 +18,12 @@ export async function queueContext() {
 }
 
 export function presentSettings(settings) {
-  return { avgMinutes: settings.avgMinutes, openCounters: settings.openCounters };
+  return {
+    avgMinutes: settings.avgMinutes,
+    openCounters: settings.openCounters,
+    intakeOpen: settings.intakeOpen !== false,
+    announcement: settings.announcement ?? '',
+  };
 }
 
 // Patients see other people's tokens without initials. History is only shown to staff and the owner.
@@ -42,9 +47,17 @@ export function presentTicket(ticket, viewer, ctx, { withHistory = false } = {})
     mine,
     position,
     estimatedWait: position ? estimateMinutes(position, ctx.settings) : null,
+    feedback:
+      (isStaff || mine) && ticket.feedback?.rating
+        ? { rating: ticket.feedback.rating, comment: ticket.feedback.comment, at: ticket.feedback.at }
+        : null,
+    noteCount: isStaff ? (ticket.notes?.length ?? 0) : undefined,
   };
   if (withHistory && (isStaff || mine)) {
     out.history = ticket.history.map(({ status, at, counter }) => ({ status, at, counter }));
+  }
+  if (withHistory && isStaff) {
+    out.notes = (ticket.notes ?? []).map(({ text, author, at }) => ({ text, author, at }));
   }
   return out;
 }

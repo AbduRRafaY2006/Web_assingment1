@@ -337,3 +337,24 @@
     gap: 16px;
   }
 }
+
+/* ---------- Semester project additions ---------- */
+.board-notice {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--signal);
+  color: var(--ink);
+  font-size: clamp(16px, 1.4vw, 22px);
+  font-weight: 600;
+}
+
+.board-notice .label {
+  color: var(--ink);
+}
+
+.board-notice.is-paused {
+  background: var(--stop);
+  color: #fff;
+}
