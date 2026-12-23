@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Ticket } from '../models/Ticket.js';
 import { Settings } from '../models/Settings.js';
+import { config } from '../config.js';
 import { queueEvents } from '../lib/events.js';
 import { estimateMinutes, inLine, presentSettings, SERVICE_ORDER } from '../lib/queue.js';
 
@@ -26,6 +27,9 @@ router.get('/board', async (req, res) => {
 
 // Server-sent events: tells open screens that the queue changed so they refetch at once.
 router.get('/events', (req, res) => {
+  // Serverless copies of the API share no memory, so they cannot pass events on. Clients poll there instead.
+  if (config.serverless) return res.status(204).end();
+
   res.set({
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',

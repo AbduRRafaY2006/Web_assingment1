@@ -98,6 +98,12 @@ npm run build    # builds the React app into client/dist
 npm start        # Express serves the API and the built app on http://localhost:4000
 ```
 
+### Deploying to Vercel
+
+`vercel.json` builds the React app as static files and runs the whole API as one function (`api/index.mjs`). In Vercel, import the repository, set **Root Directory** to `Assignment3`, and add `MONGO_URI` (MongoDB Atlas), `JWT_SECRET` and `CLINIC_TZ` (for example `Asia/Karachi`). Use the same `CLINIC_TZ` when seeding.
+
+Differences from a normal server: screens refresh every 5 seconds instead of instantly, because functions share no memory for server-sent events, and the sign-in rate limit is counted per running copy of the function.
+
 ### Demo accounts
 
 | Username | Password | Role | State after seeding |
@@ -125,7 +131,7 @@ These are throwaway demo credentials, printed by the seed script. They can be ch
 npm test
 ```
 
-**Server** (`server/test/`): 49 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
+**Server** (`server/test/`): 51 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
 
 | Group | Cases |
 | --- | --- |
@@ -138,7 +144,7 @@ npm test
 | Appointments (`appointments.test.js`) | slot rules; no overbooking under simultaneous requests; one upcoming booking; missed bookings; check-in window, double click and paused intake; 401/403 and staff access |
 | Step away (`hold.test.js`) | skipped by call next, board and estimates; old place on return; ends by itself; owner or staff only; invalid durations |
 
-**Client** (`client/src/__tests__`): 16 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures. They also cover booking, check-in timing, the staff schedule and stepping away.
+**Client** (`client/src/__tests__`): 18 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures. They also cover booking, check-in timing, the staff schedule and stepping away.
 
 ## From the PHP/SQLite model to MongoDB
 
