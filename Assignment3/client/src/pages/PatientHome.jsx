@@ -7,6 +7,7 @@ import { clock, filterQuery, plural, STATUS_LABEL, VISITS } from '../lib/format.
 import { useDebounced, useNow, useResource, useStoredState } from '../lib/useResource.js';
 import { PageHead } from '../components/PageHead.jsx';
 import { TicketStub } from '../components/TicketStub.jsx';
+import { StepAway } from '../components/StepAway.jsx';
 import { NowServing } from '../components/NowServing.jsx';
 import { QueueTable } from '../components/QueueTable.jsx';
 import { Field } from '../components/Field.jsx';
@@ -102,7 +103,9 @@ function CheckToken() {
     try {
       const { ticket: t } = await api(`/tickets/${number}`);
       const text =
-        t.status === 'waiting'
+        t.heldUntil
+          ? `${t.label} has stepped away until ${clock(t.heldUntil)}.`
+          : t.status === 'waiting'
           ? `${t.label} is #${t.position} in line, about ${t.estimatedWait} min.`
           : t.status === 'called'
             ? `${t.label} has been called to counter ${t.counter}.`
@@ -204,7 +207,10 @@ export function PatientHome() {
           ) : mine.loading ? (
             <Skeleton height={300} />
           ) : active ? (
-            <TicketStub ticket={active} onCancel={active.status === 'waiting' ? cancel : null} cancelling={cancelling} />
+            <>
+              <TicketStub ticket={active} onCancel={active.status === 'waiting' ? cancel : null} cancelling={cancelling} />
+              {active.status === 'waiting' && <StepAway ticket={active} onChanged={mine.reload} />}
+            </>
           ) : (
             <>
               {lastClosed && (

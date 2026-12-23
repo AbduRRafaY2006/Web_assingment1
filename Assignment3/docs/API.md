@@ -210,3 +210,28 @@ Both are included in every `settings` object (`/settings`, `/tickets`, `/board`)
 ### `GET /stats/export.csv` (staff)
 Downloads today's tokens as CSV (token, initials, visit, status, priority, walk-in, counter, times, wait/visit minutes, rating, comment, staff notes). Cells starting with `= + - @` are prefixed with `'` so spreadsheets never run them as formulas.
 **200** `text/csv` · **401** · **403** patient
+
+### Appointments (sign-in required)
+Slots are 30 minutes, 09:00 to 17:00, Monday to Saturday, in the server's time zone. Each slot takes 2 bookings.
+
+```json
+{ "id": "...", "visit": "General", "slot": "...", "status": "booked", "checkInFrom": "...", "checkInUntil": "...", "token": null }
+```
+`status` is `booked`, `checked-in`, `cancelled` or `missed` (not checked in within 15 minutes after the slot). Staff also get `initials`.
+
+| Endpoint | Who | Result |
+| --- | --- | --- |
+| `GET /appointments` | patient | **200** own latest 20 `{ appointments }` |
+| `GET /appointments?date=2026-12-28` | staff | **200** everyone on that day · **400** missing or invalid date |
+| `GET /appointments/slots?date=2026-12-28` | signed in | **200** `{ slots: [{ slot, free }] }` · **400** |
+| `POST /appointments` `{ "visit", "slot" }` | patient | **201** · **403** staff · **409** slot full, or already has an upcoming booking · **422** not an available time (up to 14 days ahead), or bad visit |
+| `POST /appointments/:id/cancel` | owner or staff | **200** · **403** · **404** · **409** no longer upcoming |
+| `POST /appointments/:id/check-in` | owner or staff | **201** `{ appointment, ticket }` with a priority token · **403** · **404** · **409** too early, missed, already used, or the patient has an active token |
+
+Check-in works while `intakeOpen` is `false`.
+
+### `POST /tickets/:number/hold` and `DELETE /tickets/:number/hold` (owner or staff)
+`POST { "minutes": 10 | 20 | 30 }` lets a waiting patient step away; `DELETE` ends it early. While `heldUntil` is in the future the token has no `position`, is skipped by `POST /queue/next` and is not on the board. It returns to its old place when the time runs out. Staff can still call it directly with `PATCH`.
+**200** `{ ticket }` · **403** not your token · **409** not waiting · **422** other durations
+
+Tickets now also include `heldUntil`, and `appointment` (the booked time; staff and owner only).

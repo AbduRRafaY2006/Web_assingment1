@@ -5,10 +5,12 @@ import { Icon } from './Icon.jsx';
 const LINKS = {
   staff: [
     ['/desk', 'Front desk'],
+    ['/schedule', 'Appointments'],
     ['/insights', 'Today'],
   ],
   patient: [
     ['/visit', 'My visit'],
+    ['/appointments', 'Appointments'],
     ['/history', 'My visits'],
   ],
 };

@@ -1015,3 +1015,83 @@ button.qt-token:hover {
   justify-self: start;
   width: max-content;
 }
+
+/* ---------- Appointments and step away ---------- */
+/* Tables run to the panel edges, so the .stack width limit must not apply to them. */
+.stack > .qt-wrap {
+  max-width: none;
+}
+
+.booking-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.slot {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--rule-2);
+  border-radius: var(--r);
+  background: var(--sheet);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot .mono {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.slot:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.slot[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--signal);
+}
+
+.slot:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.upcoming-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.upcoming-when .num {
+  font-size: 72px;
+}
+
+.stub-away {
+  margin-top: 8px;
+  font-size: 64px;
+}
+
+.step-away {
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.step-away p {
+  flex: 1 1 280px;
+}

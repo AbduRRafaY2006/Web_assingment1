@@ -2,6 +2,15 @@ export function clock(date) {
   return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
+/** Local calendar day as YYYY-MM-DD, the format the API expects. */
+export function dayKey(date) {
+  return new Date(date).toLocaleDateString('en-CA');
+}
+
+export function dayLabel(date) {
+  return new Date(date).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export function minutesSince(date, now = Date.now()) {
   return Math.max(0, Math.floor((now - new Date(date).getTime()) / 60_000));
 }
@@ -30,6 +39,13 @@ export const STATUS_LABEL = {
   called: 'Called',
   done: 'Done',
   cancelled: 'Cancelled',
+};
+
+export const APPOINTMENT_LABEL = {
+  booked: 'Booked',
+  'checked-in': 'Checked in',
+  cancelled: 'Cancelled',
+  missed: 'Missed',
 };
 
 export const FILTERS = [

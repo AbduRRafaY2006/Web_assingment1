@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Ticket } from '../models/Ticket.js';
 import { Settings } from '../models/Settings.js';
 import { queueEvents } from '../lib/events.js';
-import { estimateMinutes, presentSettings, SERVICE_ORDER } from '../lib/queue.js';
+import { estimateMinutes, inLine, presentSettings, SERVICE_ORDER } from '../lib/queue.js';
 
 const router = Router();
 
@@ -11,7 +11,7 @@ router.get('/board', async (req, res) => {
   const [settings, serving, waiting] = await Promise.all([
     Settings.current(),
     Ticket.find({ status: 'called' }).sort({ calledAt: -1 }).lean(),
-    Ticket.find({ status: 'waiting' }, { number: 1, priority: 1 }).sort(SERVICE_ORDER).lean(),
+    Ticket.find(inLine(), { number: 1, priority: 1 }).sort(SERVICE_ORDER).lean(),
   ]);
 
   res.json({

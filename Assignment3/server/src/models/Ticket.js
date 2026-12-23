@@ -66,6 +66,10 @@ const ticketSchema = new mongoose.Schema(
     issuedAt: { type: Date, default: Date.now },
     calledAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
+    // While this is in the future the patient has stepped away and is skipped, but keeps their place.
+    heldUntil: { type: Date, default: null },
+    // The booked time, when the token came from an appointment check-in.
+    appointment: { type: Date, default: null },
     history: { type: [historySchema], default: [] },
     notes: { type: [noteSchema], default: [] },
     feedback: { type: feedbackSchema, default: null },

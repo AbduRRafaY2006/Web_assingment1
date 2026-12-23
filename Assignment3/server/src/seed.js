@@ -4,6 +4,8 @@ import { connectDb } from './db.js';
 import { User } from './models/User.js';
 import { Ticket } from './models/Ticket.js';
 import { Settings } from './models/Settings.js';
+import { Appointment } from './models/Appointment.js';
+import { dayAfter, slotsOf } from './lib/schedule.js';
 import { Sequence, TOKEN_BASE } from './models/Sequence.js';
 
 const STAFF_PASSWORD = process.env.SEED_STAFF_PASSWORD || 'staff-demo-2026';
@@ -50,7 +52,7 @@ const minutes = (m) => m * 60_000;
 
 async function seed() {
   await connectDb(config.mongoUri);
-  await Promise.all([User.deleteMany({}), Ticket.deleteMany({}), Settings.deleteMany({}), Sequence.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Ticket.deleteMany({}), Settings.deleteMany({}), Sequence.deleteMany({}), Appointment.deleteMany({})]);
 
   const created = {};
   for (const u of users) {
@@ -129,6 +131,15 @@ async function seed() {
     intakeOpen: true,
     announcement: 'Flu vaccinations available today without an appointment.',
   });
+
+  // patient4 can check in straight away, whatever time the demo runs. The other two are on the next open day.
+  const today = new Date(midnight);
+  const nextDay = [1, 2].map((n) => slotsOf(dayAfter(today, n))).find((slots) => slots.length);
+  await Appointment.insertMany([
+    { patient: created.patient4._id, visit: 'Follow-up', slot: new Date(Math.ceil((now + minutes(5)) / minutes(5)) * minutes(5)), seat: 1 },
+    { patient: created.patient1._id, visit: 'General', slot: nextDay[2], seat: 1 },
+    { patient: created.patient2._id, visit: 'Vaccination', slot: nextDay[2], seat: 2 },
+  ]);
 
   console.log(`Seeded ${users.length} users and ${docs.length} tokens (A-${TOKEN_BASE + 1} to A-${number}).`);
   console.log(`Staff: staff1 / ${STAFF_PASSWORD}   Patients: patient1..patient4 / ${PATIENT_PASSWORD}`);
