@@ -214,7 +214,7 @@ Every stage has its own branch, and `main` holds all three side by side:
 
 ## Contributions
 
-- **Patient feedback and ratings** and **My visits (patient history)** were created by `eisha-raazia07`. They were committed from the `AbduRRafaY2006` account in `9340b37`, so the Git history shows that account as the author.
+- **Patient feedback and ratings** and **My visits (patient history)** were created by `eisha07`. They were committed from the `AbduRRafaY2006` account in `9340b37`, so the Git history shows that account as the author.
 
 ## AI assistance disclosure
 
