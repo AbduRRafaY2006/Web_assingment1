@@ -232,6 +232,10 @@ Every stage has its own branch, and `main` holds all three side by side:
 | Assignment 2: PHP, SQLite, Fetch | `assignment-2` | `Assignment2/` |
 | Assignment 3: React, Express, MongoDB | `assignment-3` | `Assignment3/` |
 
+## Contributions
+
+- **Patient feedback and ratings** and **My visits (patient history)** were created by `eisha07`. They were committed from the `AbduRRafaY2006` account in `9340b37`, so the Git history shows that account as the author.
+
 ## AI assistance disclosure
 
 An AI assistant (Claude) helped design and write this assignment. I reviewed all of its output, ran it and tested it before including it.
