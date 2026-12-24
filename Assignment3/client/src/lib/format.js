@@ -18,9 +18,11 @@ export function minutesSince(date, now = Date.now()) {
 export function duration(minutes) {
   if (minutes == null) return '—';
   if (minutes < 1) return '<1 min';
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
+  // Round before splitting, so 119.7 gives "2 h" and not "1 h 60 min".
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
