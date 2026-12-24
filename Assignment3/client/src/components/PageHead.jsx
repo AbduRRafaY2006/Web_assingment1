@@ -1,14 +1,14 @@
 import { useLive } from '../context/LiveContext.jsx';
 
 export function PageHead({ eyebrow, title, children }) {
-  const { connected } = useLive();
+  const { connected, label } = useLive();
   return (
     <header className="page-head">
       <div>
         <p className="label page-eyebrow">
           {eyebrow}
           <span className="live" data-on={connected}>
-            {connected ? 'Live' : 'Reconnecting'}
+            {label}
           </span>
         </p>
         <h1>{title}</h1>

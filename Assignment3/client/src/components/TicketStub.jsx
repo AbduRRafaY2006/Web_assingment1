@@ -21,6 +21,7 @@ function Tally({ ahead }) {
 
 export function TicketStub({ ticket, onCancel, cancelling }) {
   const called = ticket.status === 'called';
+  const away = Boolean(ticket.heldUntil);
 
   return (
     <article className={`stub${called ? ' is-called' : ''}`} aria-live="polite">
@@ -56,7 +57,7 @@ export function TicketStub({ ticket, onCancel, cancelling }) {
           <p className="stub-note">Please go to the counter now. Staff will close your token when the visit ends.</p>
         ) : (
           <>
-            <Tally ahead={(ticket.position ?? 1) - 1} />
+            {!away && <Tally ahead={(ticket.position ?? 1) - 1} />}
             {onCancel && (
               <button type="button" className="btn btn-danger btn-sm stub-cancel" onClick={onCancel} disabled={cancelling}>
                 {cancelling ? 'Cancelling…' : 'Cancel my token'}
@@ -72,6 +73,11 @@ export function TicketStub({ ticket, onCancel, cancelling }) {
             <span className="label">Your turn · go to</span>
             <span className="stub-side-word">Counter</span>
             <p className="num stub-big">{ticket.counter}</p>
+          </>
+        ) : away ? (
+          <>
+            <span className="label">Stepped away until</span>
+            <p className="num stub-away">{clock(ticket.heldUntil)}</p>
           </>
         ) : (
           <>

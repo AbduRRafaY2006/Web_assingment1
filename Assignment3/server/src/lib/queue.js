@@ -3,6 +3,11 @@ import { Settings } from '../models/Settings.js';
 
 export const SERVICE_ORDER = { priority: -1, issuedAt: 1 };
 
+// Waiting and present: leaves out patients who have stepped away.
+export function inLine(now = new Date()) {
+  return { status: 'waiting', $or: [{ heldUntil: null }, { heldUntil: { $lte: now } }] };
+}
+
 // Each open counter serves one patient at a time, so the line moves openCounters at once.
 export function estimateMinutes(position, settings) {
   return Math.ceil(position / settings.openCounters) * settings.avgMinutes;
@@ -11,7 +16,7 @@ export function estimateMinutes(position, settings) {
 export async function queueContext() {
   const [settings, waiting] = await Promise.all([
     Settings.current(),
-    Ticket.find({ status: 'waiting' }, { _id: 1 }).sort(SERVICE_ORDER).lean(),
+    Ticket.find(inLine(), { _id: 1 }).sort(SERVICE_ORDER).lean(),
   ]);
   const positions = new Map(waiting.map((t, i) => [String(t._id), i + 1]));
   return { settings, positions };
@@ -44,6 +49,8 @@ export function presentTicket(ticket, viewer, ctx, { withHistory = false } = {})
     calledAt: ticket.calledAt,
     closedAt: ticket.closedAt,
     walkIn: !ticket.owner,
+    heldUntil: ticket.status === 'waiting' && ticket.heldUntil > new Date() ? ticket.heldUntil : null,
+    appointment: isStaff || mine ? (ticket.appointment ?? null) : null,
     mine,
     position,
     estimatedWait: position ? estimateMinutes(position, ctx.settings) : null,
