@@ -39,7 +39,7 @@ Staff call patients *to a specific counter*. The waiting-room board shows `A-117
 
 ### New for the semester project
 
-Six features on top of Assignment 3, using the same look and components:
+Eight features on top of Assignment 3, using the same look and components:
 
 1. **Patient feedback and ratings.** After a visit is marked done, the patient can rate it 1–5 stars with an optional comment (once per visit, own visits only). Staff see the average rating, a star breakdown and the latest comments on **Today**.
 2. **My visits (patient history).** A new patient page (`/history`) lists every token the patient has taken, with date, wait, status, the full timeline and a "Rate visit" button for unrated visits. Tiles show visits done and their average wait.
@@ -47,8 +47,10 @@ Six features on top of Assignment 3, using the same look and components:
 4. **Pause / resume intake.** Staff can stop patients from taking new numbers (end of day, emergencies). The board and the patient page say so, the button is disabled, and the server refuses new patient tokens with 409. Walk-ins from the front desk still work.
 5. **Private staff notes.** Staff can add notes to any token from its expanded row on the front desk (for example "needs wheelchair"). Each note records who wrote it and when. Patients never receive them from the API.
 6. **CSV export and per-counter report.** **Today** has a "Download CSV" button for today's tokens (spreadsheet-injection safe) and a table comparing counters: visits done, average visit length and average wait.
+7. **Appointments.** Patients book a 30-minute slot up to 14 days ahead (`/appointments`), then check in from 15 minutes before to 15 minutes after the time. Checking in issues a priority token through the same code as "Take a number". Staff see each day's bookings (`/schedule`) and can check in or cancel for a patient. A slot holds two bookings and a patient has one upcoming booking; unique partial indexes enforce both, so simultaneous requests cannot overbook. Check-in still works while intake is paused, because the place was promised earlier.
+8. **Step away.** A waiting patient can leave the waiting room for 10, 20 or 30 minutes and keep their place. They are skipped by **Call next** and left out of the estimates, then rejoin at their old place when they press "I am back" or the time runs out. Staff can end it from the front desk.
 
-The new endpoints are documented at the end of [docs/API.md](docs/API.md) and covered by 6 extra server tests.
+The new endpoints are documented at the end of [docs/API.md](docs/API.md) and covered by 22 extra server tests.
 
 ## Screenshots
 
@@ -60,6 +62,7 @@ The new endpoints are documented at the end of [docs/API.md](docs/API.md) and co
 | ![Board, new call](docs/screenshots/board-new-call.png) Board flashing a new call | ![Mobile](docs/screenshots/m-patient.png) Mobile layout |
 | ![Feedback](docs/screenshots/patient-feedback.png) Rating a finished visit | ![My visits](docs/screenshots/patient-history.png) Patient visit history |
 | ![Staff notes](docs/screenshots/desk-notes.png) Staff notes, clinic notice and intake switch | ![Paused](docs/screenshots/board-paused.png) Board with notice and paused intake |
+| ![Stepped away](docs/screenshots/patient-away.png) Patient who has stepped away | ![Appointments](docs/screenshots/patient-appointment.png) Appointment ready for check-in |
 | ![Paused patient](docs/screenshots/patient-paused.png) Patient view while intake is paused | ![Mobile desk](docs/screenshots/m-desk.png) Mobile front desk |
 
 ## Setup and running
@@ -94,6 +97,12 @@ npm run build    # builds the React app into client/dist
 npm start        # Express serves the API and the built app on http://localhost:4000
 ```
 
+### Deploying to Vercel
+
+`vercel.json` builds the React app as static files and runs the whole API as one function (`api/index.mjs`). In Vercel, import the repository, set **Root Directory** to `Assignment3`, and add `MONGO_URI` (MongoDB Atlas), `JWT_SECRET` and `CLINIC_TZ` (for example `Asia/Karachi`). Use the same `CLINIC_TZ` when seeding.
+
+Differences from a normal server: screens refresh every 5 seconds instead of instantly, because functions share no memory for server-sent events, and the sign-in rate limit is counted per running copy of the function.
+
 ### Demo accounts
 
 | Username | Password | Role | State after seeding |
@@ -103,7 +112,7 @@ npm start        # Express serves the API and the built app on http://localhost:
 | `patient1` | `patient-demo-2026` | patient | waiting with A-115 |
 | `patient2` | `patient-demo-2026` | patient | waiting with A-116 (priority) |
 | `patient3` | `patient-demo-2026` | patient | waiting with A-117 |
-| `patient4` | `patient-demo-2026` | patient | no token yet: use this one to take a number |
+| `patient4` | `patient-demo-2026` | patient | no token yet: use this one to take a number, or to check in for the appointment seeded a few minutes from now |
 
 These are throwaway demo credentials, printed by the seed script. They can be changed with `SEED_STAFF_PASSWORD` and `SEED_PATIENT_PASSWORD`. Real secrets live only in `server/.env`, which is git-ignored.
 
@@ -121,7 +130,7 @@ These are throwaway demo credentials, printed by the seed script. They can be ch
 npm test
 ```
 
-**Server** (`server/test/api.test.js`): 33 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
+**Server** (`server/test/`): 51 tests with Node's built-in test runner and Supertest. They run against a throwaway in-memory MongoDB (`mongodb-memory-server`), so your data is never touched. The first run downloads a MongoDB binary. To use one you already have, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
 
 | Group | Cases |
 | --- | --- |
@@ -131,8 +140,10 @@ npm test
 | Unauthorized | signed-out users get 401 on read, create and call next; patients get 403 on call, priority, delete and call next; patients get 403 cancelling someone else's token (and the record is unchanged); patients get 403 on settings and stats; non-JSON writes get 415 |
 | Privacy | the public board never contains initials |
 | Semester features | feedback once per done visit, owner only, validated; staff notes hidden from patients; paused intake blocks patients but not walk-ins; announcements on the board; ratings and counters in the summary; CSV export staff-only and formula-safe |
+| Appointments (`appointments.test.js`) | slot rules; no overbooking under simultaneous requests; one upcoming booking; missed bookings; check-in window, double click and paused intake; 401/403 and staff access |
+| Step away (`hold.test.js`) | skipped by call next, board and estimates; old place on return; ends by itself; owner or staff only; invalid durations |
 
-**Client** (`client/src/__tests__`): 11 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures.
+**Client** (`client/src/__tests__`): 20 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures. They also cover booking, check-in timing, the staff schedule, stepping away and how durations are formatted.
 
 ## From the PHP/SQLite model to MongoDB
 
@@ -168,19 +179,23 @@ npm test
 ```
 Assignment3/
 ├── package.json            root scripts (setup, seed, dev, build, start, test)
+├── vercel.json             Vercel build and routing
+├── api/index.mjs           the Express API as one Vercel function
 ├── docs/API.md             REST API reference
 ├── docs/screenshots/
 ├── server/                 Express + Mongoose
 │   ├── src/app.js          middleware, routes, serves client/dist in production
-│   ├── src/models/         User, Ticket, Settings, Sequence
-│   ├── src/routes/         auth, tickets (+ queue/next), settings, stats, board (+ events)
+│   ├── src/models/         User, Ticket, Appointment, Settings, Sequence
+│   ├── src/routes/         auth, tickets (+ queue/next), appointments, settings, stats, board (+ events)
 │   ├── src/middleware/     authentication, roles, JSON-only writes, error mapping
 │   ├── src/lib/queue.js    ordering, estimates, role-aware output
+│   ├── src/lib/schedule.js appointment slots and check-in times
 │   ├── src/seed.js
-│   └── test/api.test.js
+│   ├── test/               api, appointments, hold (step away), vercel
+│   └── test-support/       shared test helpers
 └── client/                 React 19 + React Router + Vite
     └── src/
-        ├── pages/          Auth, PatientHome, StaffDesk, Insights, Board, NotFound
+        ├── pages/          Auth, PatientHome, Appointments, MyVisits, StaffDesk, Schedule, Insights, Board, NotFound
         ├── components/     TicketStub, QueueTable, NowServing, Timeline, Stepper, ...
         ├── context/        Auth, Live (server-sent events), Toast
         ├── lib/            api client, formatting, hooks

@@ -335,9 +335,15 @@ export function StaffDesk() {
           <button type="button" className="btn btn-sm btn-solid" disabled={busy || !!atCounter} title={atCounter ? `Counter ${myCounter} is busy` : undefined} onClick={() => patch(t, { status: 'called', counter: myCounter }, `Calling ${t.label} to counter ${myCounter}.`)}>
             Call
           </button>
-          <button type="button" className="btn btn-sm btn-icon" aria-pressed={t.priority} aria-label={t.priority ? `Remove priority from ${t.label}` : `Give ${t.label} priority`} title={t.priority ? 'Remove priority' : 'Give priority'} disabled={busy} onClick={() => patch(t, { priority: !t.priority })}>
-            <Icon name="flag" size={15} />
-          </button>
+          {t.heldUntil ? (
+            <button type="button" className="btn btn-sm" disabled={busy} aria-label={`${t.label} is back`} onClick={() => run(`${t.number}`, () => api(`/tickets/${t.number}/hold`, { method: 'DELETE' }), `${t.label} is back in line.`)}>
+              Back
+            </button>
+          ) : (
+            <button type="button" className="btn btn-sm btn-icon" aria-pressed={t.priority} aria-label={t.priority ? `Remove priority from ${t.label}` : `Give ${t.label} priority`} title={t.priority ? 'Remove priority' : 'Give priority'} disabled={busy} onClick={() => patch(t, { priority: !t.priority })}>
+              <Icon name="flag" size={15} />
+            </button>
+          )}
           <ConfirmButton className="btn btn-sm btn-danger" disabled={busy} aria-label={`Cancel ${t.label}`} onConfirm={() => patch(t, { status: 'cancelled' }, `${t.label} cancelled.`)}>
             Cancel
           </ConfirmButton>

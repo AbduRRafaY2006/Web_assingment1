@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { Ticket, STATUSES, VISITS, TRANSITIONS, ACTIVE } from '../models/Ticket.js';
-import { Sequence } from '../models/Sequence.js';
 import { Settings } from '../models/Settings.js';
 import { HttpError } from '../lib/http.js';
-import { queueChanged } from '../lib/events.js';
-import { queueContext, presentTicket, presentSettings, SERVICE_ORDER } from '../lib/queue.js';
+import { announceAt, queueChanged } from '../lib/events.js';
+import { issueToken } from '../lib/tokens.js';
+import { inLine, queueContext, presentTicket, presentSettings, SERVICE_ORDER } from '../lib/queue.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+
+const HOLD_MINUTES = [10, 20, 30];
 
 const router = Router();
 router.use(requireAuth);
@@ -88,30 +90,13 @@ router.post('/', async (req, res) => {
   if (!isStaff && !(await Settings.current()).intakeOpen) {
     throw new HttpError(409, 'The clinic is not taking new numbers right now. Please ask at the front desk.');
   }
-  if (!isStaff && (await Ticket.exists({ owner: req.user._id, status: { $in: ACTIVE } }))) {
-    throw new HttpError(409, 'You already have an active token. Cancel it before taking another.');
-  }
 
-  const ticket = new Ticket({
+  const ticket = await issueToken({
     initials: isStaff ? body.initials : req.user.initials,
     visit: body.visit,
     owner: isStaff ? null : req.user._id,
-    history: [{ status: 'waiting', by: req.user._id }],
+    by: req.user._id,
   });
-  // Validate before drawing a number so rejected requests leave no gaps in the sequence.
-  await ticket.validate({ pathsToSkip: ['number'] });
-  ticket.number = await Sequence.nextToken();
-
-  try {
-    await ticket.save();
-  } catch (err) {
-    if (err.code === 11000 && err.keyPattern?.owner) {
-      throw new HttpError(409, 'You already have an active token. Cancel it before taking another.');
-    }
-    throw err;
-  }
-
-  queueChanged('issued', ticket.label);
   res
     .status(201)
     .location(`/api/tickets/${ticket.number}`)
@@ -163,6 +148,7 @@ router.patch('/:number', async (req, res) => {
       ticket.closedAt = now;
     }
     ticket.status = next;
+    ticket.heldUntil = null;
     ticket.history.push({ status: next, at: now, by: req.user._id, counter: ticket.counter });
   } else if (body.counter !== undefined) {
     throw new HttpError(400, 'A counter is only set when calling a token.');
@@ -171,6 +157,38 @@ router.patch('/:number', async (req, res) => {
   await ticket.save();
   queueChanged(body.status ?? 'priority', ticket.label);
   res.json({ ticket: presentTicket(ticket, req.user, await queueContext(), { withHistory: true }) });
+});
+
+// Step away: the token keeps its place but is skipped until the patient returns or the time runs out.
+async function findHoldable(req) {
+  const ticket = await findByNumber(req.params.number);
+  if (req.user.role !== 'staff' && !ticket.owner?.equals(req.user._id)) {
+    throw new HttpError(403, 'You can only do this for your own token.');
+  }
+  if (ticket.status !== 'waiting') throw new HttpError(409, 'Only waiting tokens can step away.');
+  return ticket;
+}
+
+router.post('/:number/hold', async (req, res) => {
+  const minutes = req.body?.minutes;
+  if (!HOLD_MINUTES.includes(minutes)) {
+    const message = `Choose ${HOLD_MINUTES.join(', ')} minutes.`;
+    throw new HttpError(422, message, { minutes: message });
+  }
+  const ticket = await findHoldable(req);
+  ticket.heldUntil = new Date(Date.now() + minutes * 60_000);
+  await ticket.save();
+  queueChanged('held', ticket.label);
+  announceAt(ticket.heldUntil, 'returned', ticket.label);
+  res.json({ ticket: presentTicket(ticket, req.user, await queueContext()) });
+});
+
+router.delete('/:number/hold', async (req, res) => {
+  const ticket = await findHoldable(req);
+  ticket.heldUntil = null;
+  await ticket.save();
+  queueChanged('returned', ticket.label);
+  res.json({ ticket: presentTicket(ticket, req.user, await queueContext()) });
 });
 
 // Patients rate their own finished visit, once.
@@ -225,9 +243,9 @@ queueRouter.post('/next', requireRole('staff'), async (req, res) => {
 
   const now = new Date();
   const ticket = await Ticket.findOneAndUpdate(
-    { status: 'waiting' },
+    inLine(now),
     {
-      $set: { status: 'called', counter, calledAt: now },
+      $set: { status: 'called', counter, calledAt: now, heldUntil: null },
       $push: { history: { status: 'called', at: now, by: req.user._id, counter } },
       $inc: { __v: 1 },
     },

@@ -45,7 +45,7 @@ function useChime(enabled) {
 }
 
 export function Board() {
-  const { version, connected } = useLive();
+  const { version, connected, label } = useLive();
   const now = useNow(5_000);
   const { data, error } = useResource(() => api('/board'), [version]);
   const [sound, setSound] = useStoredState('board.sound', false);
@@ -175,7 +175,7 @@ export function Board() {
         </p>
         <div className="board-controls">
           <span className="live" data-on={connected}>
-            {connected ? 'Live' : 'Reconnecting'}
+            {label}
           </span>
           <button type="button" className="board-btn" onClick={toggleSound} aria-pressed={sound}>
             <Icon name={sound ? 'sound' : 'mute'} size={16} /> {sound ? 'Chime on' : 'Chime off'}

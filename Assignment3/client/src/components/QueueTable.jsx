@@ -5,6 +5,7 @@ import { PriorityTag, StatusTag } from './StatusTag.jsx';
 function WaitCell({ ticket, now }) {
   switch (ticket.status) {
     case 'waiting':
+      if (ticket.heldUntil) return <strong>Away until {clock(ticket.heldUntil)}</strong>;
       return (
         <>
           <strong>~{ticket.estimatedWait} min</strong>
@@ -72,7 +73,10 @@ export function QueueTable({ tickets, staff = false, now, renderActions, expande
                     {t.walkIn && <span className="label qt-walkin">walk-in</span>}
                   </td>
                 )}
-                <td data-label="Visit">{t.visit}</td>
+                <td data-label="Visit">
+                  {t.visit}
+                  {staff && t.appointment && <span className="label qt-walkin">appt {clock(t.appointment)}</span>}
+                </td>
                 <td data-label="Status">
                   <span className="qt-status">
                     <StatusTag status={t.status} />

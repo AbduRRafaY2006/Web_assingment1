@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import ticketRoutes, { queueRouter } from './routes/tickets.js';
 import settingsRoutes from './routes/settings.js';
 import statsRoutes from './routes/stats.js';
+import appointmentRoutes from './routes/appointments.js';
 import boardRoutes from './routes/board.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
@@ -30,6 +31,7 @@ export function createApp() {
   api.use('/auth', authRoutes);
   api.use('/tickets', ticketRoutes);
   api.use('/queue', queueRouter);
+  api.use('/appointments', appointmentRoutes);
   api.use('/settings', settingsRoutes);
   api.use('/stats', statsRoutes);
   api.use('/', boardRoutes);
