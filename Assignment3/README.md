@@ -94,6 +94,26 @@ npm run build    # builds the React app into client/dist
 npm start        # Express serves the API and the built app on http://localhost:4000
 ```
 
+### Deploying to Railway
+
+One Railway service runs the `Dockerfile` in this folder: it builds the React app, then Express serves it and the API from the same origin. A second service runs MongoDB.
+
+1. Create a Railway project and add a **MongoDB** database to it.
+2. Add a service for the app and set these variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `MONGO_URI` | `${{MongoDB.MONGO_URL}}` (use the database service's name) |
+   | `JWT_SECRET` | a new random string of at least 32 characters, not the local one |
+   | `TZ` | `Asia/Karachi`, so "today" starts at local midnight and not at UTC midnight |
+
+   Railway sets `PORT`, and the `Dockerfile` sets `NODE_ENV=production`.
+3. Deploy with `railway up` from this folder. To deploy from GitHub instead, set the service's root directory to `/Assignment3`.
+4. Set the health check path to `/api/health` and generate a public domain.
+5. Load the demo data once, inside the deployed service: `node src/seed.js`. **This deletes everything in the database first**, so don't run it again unless you want a reset.
+
+Keep the service at one replica. Live updates are sent from memory, so a second replica would miss changes made on the first.
+
 ### Demo accounts
 
 | Username | Password | Role | State after seeding |
