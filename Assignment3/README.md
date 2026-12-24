@@ -39,7 +39,7 @@ Staff call patients *to a specific counter*. The waiting-room board shows `A-117
 
 ### New for the semester project
 
-Six features on top of Assignment 3, using the same look and components:
+Eight features on top of Assignment 3, using the same look and components:
 
 1. **Patient feedback and ratings.** After a visit is marked done, the patient can rate it 1–5 stars with an optional comment (once per visit, own visits only). Staff see the average rating, a star breakdown and the latest comments on **Today**.
 2. **My visits (patient history).** A new patient page (`/history`) lists every token the patient has taken, with date, wait, status, the full timeline and a "Rate visit" button for unrated visits. Tiles show visits done and their average wait.
@@ -47,7 +47,6 @@ Six features on top of Assignment 3, using the same look and components:
 4. **Pause / resume intake.** Staff can stop patients from taking new numbers (end of day, emergencies). The board and the patient page say so, the button is disabled, and the server refuses new patient tokens with 409. Walk-ins from the front desk still work.
 5. **Private staff notes.** Staff can add notes to any token from its expanded row on the front desk (for example "needs wheelchair"). Each note records who wrote it and when. Patients never receive them from the API.
 6. **CSV export and per-counter report.** **Today** has a "Download CSV" button for today's tokens (spreadsheet-injection safe) and a table comparing counters: visits done, average visit length and average wait.
-
 7. **Appointments.** Patients book a 30-minute slot up to 14 days ahead (`/appointments`), then check in from 15 minutes before to 15 minutes after the time. Checking in issues a priority token through the same code as "Take a number". Staff see each day's bookings (`/schedule`) and can check in or cancel for a patient. A slot holds two bookings and a patient has one upcoming booking; unique partial indexes enforce both, so simultaneous requests cannot overbook. Check-in still works while intake is paused, because the place was promised earlier.
 8. **Step away.** A waiting patient can leave the waiting room for 10, 20 or 30 minutes and keep their place. They are skipped by **Call next** and left out of the estimates, then rejoin at their old place when they press "I am back" or the time runs out. Staff can end it from the front desk.
 
@@ -144,7 +143,7 @@ npm test
 | Appointments (`appointments.test.js`) | slot rules; no overbooking under simultaneous requests; one upcoming booking; missed bookings; check-in window, double click and paused intake; 401/403 and staff access |
 | Step away (`hold.test.js`) | skipped by call next, board and estimates; old place on return; ends by itself; owner or staff only; invalid durations |
 
-**Client** (`client/src/__tests__`): 18 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures. They also cover booking, check-in timing, the staff schedule and stepping away.
+**Client** (`client/src/__tests__`): 20 tests with Vitest and Testing Library. They cover the ticket stub in its waiting and called states, the role-dependent table columns, the filter counts, and the API client: JSON writes, 422 field errors, 401 signing out locally, 403 not signing out, and network failures. They also cover booking, check-in timing, the staff schedule, stepping away and how durations are formatted.
 
 ## From the PHP/SQLite model to MongoDB
 
@@ -180,6 +179,8 @@ npm test
 ```
 Assignment3/
 ├── package.json            root scripts (setup, seed, dev, build, start, test)
+├── vercel.json             Vercel build and routing
+├── api/index.mjs           the Express API as one Vercel function
 ├── docs/API.md             REST API reference
 ├── docs/screenshots/
 ├── server/                 Express + Mongoose
@@ -188,11 +189,13 @@ Assignment3/
 │   ├── src/routes/         auth, tickets (+ queue/next), appointments, settings, stats, board (+ events)
 │   ├── src/middleware/     authentication, roles, JSON-only writes, error mapping
 │   ├── src/lib/queue.js    ordering, estimates, role-aware output
+│   ├── src/lib/schedule.js appointment slots and check-in times
 │   ├── src/seed.js
-│   └── test/api.test.js
+│   ├── test/               api, appointments, hold (step away), vercel
+│   └── test-support/       shared test helpers
 └── client/                 React 19 + React Router + Vite
     └── src/
-        ├── pages/          Auth, PatientHome, StaffDesk, Insights, Board, NotFound
+        ├── pages/          Auth, PatientHome, Appointments, MyVisits, StaffDesk, Schedule, Insights, Board, NotFound
         ├── components/     TicketStub, QueueTable, NowServing, Timeline, Stepper, ...
         ├── context/        Auth, Live (server-sent events), Toast
         ├── lib/            api client, formatting, hooks
